@@ -1,0 +1,33 @@
+#!/bin/bash
+
+PROJECT=axeldemadryn
+
+if [ -z "$PROJECT" ]
+then
+     echo "Debe editar el script labprog y definir la variable \$PROJECT con su nombre"
+     exit 1
+fi
+
+case "$1" in
+  install ) echo "Instalando..."
+            docker compose -p $PROJECT -f base/docker-compose.yml --project-directory . run client ./install.sh
+            ;;
+  up ) echo "Levantando servidores.."
+       docker compose -p $PROJECT -f base/docker-compose.yml --project-directory . up -d
+       ;;
+  down ) echo "Deteniendo servidores.."
+       docker compose -p $PROJECT -f base/docker-compose.yml --project-directory . down
+       ;;
+  bash ) echo "Conectando con $2"
+     if [ $2 = client ]; then
+          docker exec -u 1000 -w /home/node/app -it $PROJECT\-$2-1 bash
+     else 
+          docker exec -it $PROJECT\-$2-1 bash
+     fi
+     ;;
+  test ) echo "Testing"
+     docker exec -t -w /home/node/app $PROJECT\-client-1 npm test
+     ;;
+  * ) echo "Opción inválida."
+      ;;
+esac

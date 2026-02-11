@@ -1,0 +1,74 @@
+version: '3.7'
+
+services:
+
+  database:
+    image: postgres
+    restart: always
+    ports:
+      - "5435:5432"
+    volumes:
+     - postgres:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: APP
+      POSTGRES_PASSWORD: APP
+  
+  client:
+    image: labprog/client
+    # container_name: labprog-client
+    command: ./start.sh
+    restart: always
+    ports:
+      - "4200:4200"
+    # stdin_open y tty mantienen el servidor funcionando sin commandos en ejecución
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./src/client/app:/home/node/app
+      # base
+      - ./base/client/install.sh:/home/node/install.sh:ro
+      - ./base/client/start.sh:/home/node/start.sh:ro
+    depends_on:
+      - server
+  
+  # 10.000km
+
+  server:
+    image: labprog/server
+    # container_name: labprog-server
+  #  command: ant start-docker
+    restart: always
+    ports:
+      - "8080:8080"
+      - "4848:4848"
+      - "1527:1527"
+    # stdin_open y tty mantienen el servidor funcionando sin commandos en ejecución
+    stdin_open: true
+    tty: true
+    volumes:
+      # Directorios de la aplicación
+      - ./base/server/build.xml:/root/app/build.xml
+      - ./base/server/config:/root/app/config
+      - ./base/server/lib:/root/app/lib
+      - ./base/server/etc/web.xml:/root/app/etc/web/WEB-INF/web.xml:ro
+      # JDBC
+      - ./base/server/lib/postgresql-42.3.3.jar:/usr/local/glassfish5/glassfish/domains/domain1/lib/ext/postgresql-42.3.3.jar
+      #- ./base/server/etc/sql:/root/app/etc/sql
+      # Código
+      - ./src/server/model:/root/app/src/model
+      - ./src/server/servlet:/root/app/src/servlet
+      - ./src/server/stateless:/root/app/src/stateless
+      - ./src/server/etc/sql:/root/app/etc/sql
+      # Etc
+      - ./src/server/etc/persistence.xml:/root/app/etc/persistence/META-INF/persistence.xml:ro
+      # Persistencia de glassfish y base de datos
+      - glassfish:/usr/local/glassfish5/glassfish
+      # Directorios de ejemplos
+      # - ./ejemplos/server:/root/app/ejemplos
+    depends_on:
+      - database
+
+volumes:
+  glassfish:
+  postgres:
+  
